@@ -1,0 +1,37 @@
+\section{Introduction}
+
+\subsection{Background and Motivation}
+
+LLM platforms such as ChatGPT serve free and paid users from one shared, finite pool of GPUs. Inference now dominates AI compute: Deloitte projects that inference will account for about two-thirds of all AI compute in 2026, up from about one-third in 2023 \citep{deloitte2026}, and Gartner forecasts that 2026 cloud spending on inference (\$23.3B) will exceed spending on training (\$19B) for the first time \citep{gartner2026}. New GPU capacity takes months to come online, so when demand spikes, providers must ration what they already have. Recent examples include tighter usage limits during peak hours \citep{sciam_crunch} and a provider pausing new subscriptions within two days of a model launch because its GPU capacity ran out \citep{newstack_kimi}.
+
+When capacity is short, the platform's main lever is the allocation rule: which waiting request a free GPU serves next, and whether some GPUs are held back for paying customers. This is a multi-class queueing design problem. It extends the GPU-serving example of Lectures~1--2 \citep{ieor174}, which considered a single server, a single class of users and first-in-first-out service, to many servers, two classes and impatient users.
+
+\subsection{The Resource Allocation Dilemma}
+
+The platform faces three objectives that pull against each other:
+\begin{itemize}
+  \item \textbf{Paid-user experience:} paying users expect short, predictable waits, so the tail of the waiting-time distribution matters, not just its mean.
+  \item \textbf{Free-user experience:} free users are the conversion funnel; long waits make them abandon.
+  \item \textbf{Resource efficiency:} servers held idle for paid users who do not arrive are wasted capacity.
+\end{itemize}
+Giving paid users priority helps the first objective at the expense of the second. Reserving servers protects paid users further but may hurt both the second and the third. How large these effects are depends on the workload and on user behavior, which is why we study the question with simulation.
+
+\subsection{Why Simulation}
+
+Lecture~1 gives three reasons to simulate, and all three apply here:
+\begin{itemize}
+  \item \textbf{Feasibility.} A reservation policy cannot be tried on a live platform without degrading real users' service; simulation lets us test it first.
+  \item \textbf{Sensitivity.} Free-user patience and the share of paid traffic cannot be observed in public data, so we measure how much our conclusions change as they vary.
+  \item \textbf{Optimization.} The number of reserved servers $k$ is a decision variable, and simulation lets us search for the smallest $k$ that meets a paid service target.
+\end{itemize}
+Closed-form results exist for M/M/$c$ queues (Lectures~6--7), but our system combines two classes, priority and reservation rules, abandonment by one class, a time-varying arrival rate and service times drawn from real request sizes, and we care about 95th percentiles and abandonment rates. No formula covers this combination.
+
+\subsection{Research Questions and Contributions}
+
+\begin{itemize}
+  \item \textbf{RQ1 (Policy effectiveness).} How do FCFS, strict priority and reservation change each class's waiting time, free-user abandonment and server utilization?
+  \item \textbf{RQ2 (Optimal allocation).} What is the smallest number of reserved servers $k$ that keeps paid waits within a service target, and what does it cost free users?
+  \item \textbf{RQ3 (Robustness).} How does that $k$ change with demand, the paid share, free-user patience and service-time uncertainty?
+\end{itemize}
+
+The contributions are: (1) a verified two-class discrete-event simulation with abandonment, driven by a real public LLM workload; (2) a measured ``cost of priority'': how much free-user waiting and abandonment each unit of paid improvement costs; (3) an SLA-constrained search over $k$ with common random numbers and pre-stated feasibility rules; and (4) a decision map of the required $k$ across demand levels and user mixes. The model is an abstraction for comparing allocation rules; it does not reproduce the scheduler of any real platform.

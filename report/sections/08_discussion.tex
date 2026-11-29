@@ -1,0 +1,22 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Operational Implications for LLM Platforms}
+
+The pilot points to three implications, to be confirmed by the formal study. First, strict priority is close to a free lunch at moderate load: it removes most paid waiting at a small cost to free users. Second, reserving servers is worth considering only for very tight paid targets (below about 1\,s at the 95th percentile) or during overload, and its cost then falls almost entirely on free users, through abandonment more than through longer waits. Third, because demand varies strongly from day to day, a fixed reservation level tuned to an average day is fragile; a level that changes with load is a natural next step.
+
+\subsection{Modeling Limitations and Implementation Challenges}
+
+\begin{itemize}
+  \item \textbf{No batching.} Real serving engines process many requests on one GPU at once, so our absolute capacity numbers do not transfer to a production cluster. Comparisons between allocation rules should be more robust than absolute waits.
+  \item \textbf{Synthetic user tiers.} Paid labels are random, so paid and free requests have the same size distribution; real paid users may send longer or more frequent requests.
+  \item \textbf{Assumed patience.} Abandonment behavior is not observed; Chapter~\ref{sec:sensitivity} bounds its effect.
+  \item \textbf{Service-time proxy.} Elapsed times in the trace are whole seconds and may include provider-side queueing, so the coefficients are uncertain, especially for GPT-4.
+  \item \textbf{Burstiness.} The hourly NHPP understates minute-scale bursts (Section~\ref{sec:arrivals}), so waiting times are likely understated.
+  \item \textbf{Average-day profile.} The simulated day reflects average volume, which is pulled up by a few spike days.
+\end{itemize}
+The main implementation challenges so far were (i) finding the right scale factor for the arrival rate: an early calibration used a peak rate that did not match the hourly profile and produced a peak load slightly above 1; (ii) deciding how to treat abandoned users in waiting-time statistics, which led to reporting served-only waits only next to abandonment rates; and (iii) choosing an observation window, since whole-day averages hide the peak-hour effects.
+
+\subsection{Lessons Learned and Broader IEOR Context}
+
+The project uses the course's main tools end to end: input modeling from data, random-variate generation by inversion, thinning and empirical sampling, discrete-event simulation, output analysis with confidence intervals, common random numbers, and simulation optimization over a small discrete decision. It also connects the two halves of the course: the queueing models used for call centers and license branches in the first half apply directly to how an LLM platform, the subject of the second half, allocates its GPUs. \textit{[Further lessons to be added after the formal study.]}

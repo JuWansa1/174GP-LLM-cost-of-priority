@@ -1,0 +1,13 @@
+\section{Conclusion and Future Work}
+\label{sec:conclusion}
+
+The pilot gives preliminary answers to all three research questions. Strict priority captures most of the paid benefit at a small free cost (RQ1). Reservation is needed only for sub-second paid targets or under overload, and then costs free users heavily (RQ2). The required reservation level is driven mainly by demand intensity, while patience affects the free cost more than the decision (RQ3). These answers rest on 10 pilot replications and will be confirmed or revised by the formal study.
+
+\paragraph{Work remaining before the final report (December 16).}
+\begin{enumerate}
+  \item Formal E1 and E2: all policies and $k=0,\dots,10$ with 40 replications and new seeds, then validation of each $k^*$ on 40 independent replications.
+  \item Formal E3: the sensitivity design of Table~\ref{tab:design} and the decision map.
+  \item Final report, code with run instructions, and the 10-minute video.
+\end{enumerate}
+
+\paragraph{Extensions if time allows.} (i) Replaying the trace timestamps directly instead of the hourly NHPP, to measure how much burstiness changes waits and $k^*$; (ii) flexible reservation, where reserved servers may take free requests when no paid request is waiting; (iii) batching with a per-batch slowdown, as in the GPU example of Lectures~1--2.

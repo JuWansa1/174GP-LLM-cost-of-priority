@@ -1,0 +1,55 @@
+\section{The Cost of Priority}
+\label{sec:cost}
+
+This chapter answers RQ1. \textbf{All results in this draft come from a pilot study} of 10 replications, run to size the formal study (Section~\ref{sec:output}); results marked \pilot{} will be replaced by the formal study (40 replications, new seeds). The pilot uses the baseline of Chapter~\ref{sec:model} ($c=10$, $q=0.3$, peak offered load 0.9), mean patience 5, 15, 30 and 60\,s, and one heavier-demand scenario in which all arrival rates are multiplied by 1.2 (peak offered load 1.08). Within each replication all policies see the same workload (CRN).
+
+\subsection{Hypotheses}
+
+Before running the pilot we stated three hypotheses:
+\begin{itemize}
+  \item \textbf{H1.} Strict priority sharply lowers paid waits but raises free waits by more than it saves paid users.
+  \item \textbf{H2.} Reservation lowers paid tail waits further than strict priority, at the cost of lower utilization and more free abandonment.
+  \item \textbf{H3.} The differences between policies are concentrated in the peak hour.
+\end{itemize}
+
+\subsection{Baseline Policy Comparison}
+
+\begin{table}[h]
+\centering
+\small
+\caption{\pilot{} Policy comparison for requests arriving 14:00--15:00, mean patience 30\,s. Mean of 10 replications $\pm$ 95\% CI half-width.}
+\label{tab:policy}
+\input{tables/policy_comparison}
+\end{table}
+
+\paragraph{H1 is not supported: priority is cheap.} Strict priority cuts the paid 95th-percentile wait from 5.65\,s to 0.93\,s, an 84\% reduction, while the mean wait of served free requests rises from 1.19\,s to 1.40\,s and free abandonment from 4.1\% to 4.8\% (Table~\ref{tab:policy}). Each second of paid waiting removed costs free users 0.19\,s on average. The reason is the class mix: paid requests are 30\% of traffic, so the waiting they shed is spread over more than twice as many free requests, and with 10 servers a paid request at the head of the line seldom waits long for one to free up. The ratio understates the free cost somewhat, because the free users who would have waited longest abandon and drop out of the served average; this is why abandonment is reported beside it.
+
+\paragraph{H2 is supported: reservation is expensive.} Reserving servers lowers the paid tail further (0.75\,s at $k=2$, 0.24\,s at $k=5$), but the free side pays quickly: abandonment rises to 6.8\% at $k=2$, 23.2\% at $k=5$ and 67.8\% at $k=8$, and the cost ratio rises from 0.66 to 4.90. Capacity is also wasted: at $k=5$ the reserved servers are busy only 50\% of the peak hour, and overall utilization falls from 86.5\% to 74.5\% while free requests are being turned away (Figure~\ref{fig:policy}).
+
+\paragraph{H3 is supported.} Over the whole day, FCFS gives a paid 95th-percentile wait of 1.98\,s, against 5.65\,s in the peak hour. Whole-day averages are diluted by quiet night hours, when all policies behave almost the same.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig5_pilot_policy_comparison.png}
+\caption{\pilot{} Peak-hour comparison of FCFS, strict priority and reservation levels $k=1,2,3,5,8$: (a) paid 95th-percentile wait; (b) mean wait of served free requests; (c) free abandonment; (d) utilization. Error bars are 95\% confidence intervals over 10 replications.}
+\label{fig:policy}
+\end{figure}
+
+\subsection{Latency and Abandonment Trade-offs}
+
+Figure~\ref{fig:frontier} plots each policy as a point, paid 95th-percentile wait against free abandonment, for each patience level. All priority and reservation points lie on a steep frontier on the left, and FCFS sits far to the right. Moving from FCFS to strict priority buys a large paid improvement for a small free cost. Moving along the frontier from $k=0$ to $k=5$ buys about 0.7\,s of paid tail at the price of 17 to 19 more percentage points of free abandonment.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.72\textwidth]{fig6_pilot_frontier.png}
+\caption{\pilot{} Trade-off frontier in the peak hour. Circles: strict priority ($k=0$) and reservation $k=1,2,3,5,8$. Squares: FCFS.}
+\label{fig:frontier}
+\end{figure}
+
+\paragraph{A measurement trap.} Under FCFS, paid and free requests are treated identically, yet served free requests show a lower mean wait than paid requests (1.19 vs.\ 1.32\,s). The only difference is that free users can abandon: those who would have waited longest leave, so the free requests that are served are a selected group. We therefore never compare classes on served-only waits alone.
+
+\subsection{Impact of Patience and Demand}
+
+Patience changes the free-side cost but not the ranking of the policies. In the peak hour, free abandonment under strict priority is 10.1\%, 6.7\%, 4.8\% and 3.2\% for mean patience 5, 15, 30 and 60\,s. Under FCFS the paid tail grows with patience, from 2.59\,s at 5\,s to 7.06\,s at 60\,s, because free users who stay longer occupy servers that paid users would otherwise get; under strict priority it stays between 0.85 and 0.96\,s.
+
+With 20\% more demand (peak offered load 1.08, $\theta=30$\,s) the system is overloaded in the peak hour. The FCFS paid 95th-percentile wait rises to 11.6\,s, strict priority still holds it at 1.29\,s, and free abandonment reaches 13.7\% under FCFS and 14.7\% under strict priority.

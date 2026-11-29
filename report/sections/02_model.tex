@@ -1,0 +1,82 @@
+\section{System Modeling and Policy Design}
+\label{sec:model}
+
+We follow the engineering procedure for a simulation task from Lecture~3: identify the system's state, inputs and outputs; choose the performance measures; state the assumptions; then test them. In the terms of Lecture~2, the model has a probability side (arrivals, request sizes, patience) and a non-probability side (the scheduling logic).
+
+\subsection{Multi-Class Queueing Model}
+
+\begin{itemize}
+  \item \textbf{Servers.} The cluster has $c=10$ identical inference service units, each processing one request at a time. These are abstract units chosen to make the system congested at peak, not the GPU count of a real platform.
+  \item \textbf{Arrivals.} Requests arrive as a non-homogeneous Poisson process (NHPP, Lectures~9--10) whose rate is constant within each hour of the day: $\lambda(t)=\alpha\,\hat\lambda_h$ for $t$ in hour $h$, where $\hat\lambda_h$ is the mean arrival rate in hour $h$ of the trace and $\alpha$ is a scale factor (Section~\ref{sec:arrivals}).
+  \item \textbf{Classes.} Each arrival is paid with probability $q=0.3$, independently of everything else. By the splitting property of the Poisson process, paid and free requests form independent NHPPs with rates $q\lambda(t)$ and $(1-q)\lambda(t)$.
+  \item \textbf{Service.} Each request carries a model (ChatGPT or GPT-4) and an output length $L$ in response tokens, sampled together from the trace. Its service time is a fixed overhead plus a per-token generation time,
+  \begin{equation}
+    S = t_0[\text{model}] + b[\text{model}]\cdot L ,
+  \end{equation}
+  with the coefficients in Table~\ref{tab:service}. Over the empirical request mix, $E[S]=1.833$\,s, the median is 0.668\,s, the 95th percentile 6.97\,s and the coefficient of variation 2.23. Section~\ref{sec:service} explains how the coefficients were obtained and how uncertain they are.
+  \item \textbf{Abandonment.} A free request that has waited longer than its patience $\Theta$ leaves (reneging, Lectures~6 and~8). $\Theta$ is exponential with mean $\theta$; the baseline is $\theta=30$\,s, and 5, 15 and 60\,s are also tested. Paid requests do not abandon.
+  \item \textbf{State.} The state is the list of waiting paid requests, the list of waiting free requests and the busy/idle status of each server. With the future event list, this is all the simulation needs to advance (Lecture~12).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Service-time coefficients.}
+\label{tab:service}
+\begin{tabular}{lrrr}
+\toprule
+Model & $t_0$ (s) & $b$ (s per output token) & Implied speed (tokens/s) \\
+\midrule
+ChatGPT & 0.0136 & 0.01096 & 91.2 \\
+GPT-4 & 0.6469 & 0.0213 & 47.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Modeling Assumptions}
+
+\begin{table}[h]
+\centering
+\small
+\caption{Modeling assumptions and how each is handled.}
+\label{tab:assumptions}
+\begin{tabularx}{\textwidth}{>{\raggedright}p{0.4cm}>{\raggedright}p{3.6cm}X>{\raggedright\arraybackslash}p{3.2cm}}
+\toprule
+\# & Assumption & Justification & Handled by \\
+\midrule
+A1 & One request per server, no batching & Isolates the allocation rule; batching is an engine-level optimization & Stated limitation; future work \\
+A2 & Service time depends on output tokens only & In our regression on BurstGPT\_3, an input token adds only about $5\times10^{-5}$\,s for ChatGPT; 600 input tokens add about 0.03\,s & Service-time scale $\pm25\%$ (Sec.~\ref{sec:sensitivity}) \\
+A3 & Paid/free labels are random with probability $q$ & The trace has no user-tier field; API vs.\ conversation and ChatGPT vs.\ GPT-4 are not tiers & $q$ varied (Sec.~\ref{sec:sensitivity}) \\
+A4 & Only free users abandon; exponential patience & No abandonment data; exponential reneging is the standard model (L6, L8) & $\theta\in\{5,15,30,60\}$\,s \\
+A5 & Non-preemptive service & Interrupting a generation wastes the tokens already produced & --- \\
+A6 & Identical servers, no failures & Keeps the focus on scheduling & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Scheduling Policies}
+
+All policies are non-preemptive and serve requests of the same class in arrival order (Lecture~8: priority classes, non-preemptive service). They differ only in which waiting request a server takes when it becomes free:
+\begin{itemize}
+  \item \textbf{FCFS:} take the earliest arrival of either class. All servers serve both classes.
+  \item \textbf{Strict priority:} take the earliest paid request; if there is none, the earliest free request.
+  \item \textbf{Reservation $k$:} servers $1,\dots,k$ take only paid requests and otherwise stay idle; servers $k+1,\dots,c$ follow strict priority. Free requests can use only the $c-k$ shared servers; paid requests can use all $c$.
+\end{itemize}
+An arriving paid request uses an idle reserved server first, then an idle shared server; within a pool the lowest-numbered idle server is used. Reservation with $k=0$ is exactly strict priority, and with $k=c$ no free request is ever served; both facts are checked by tests (Section~\ref{sec:verification}). When events coincide, a service completion is processed before an abandonment, and an abandonment before an arrival.
+
+\subsection{Performance Metrics and Optimization Objective}
+
+The waiting time $W$ is the time from arrival to the start of service; it excludes generation time. For every replication we compute the mean and 95th-percentile $W$ of paid requests, the mean and 95th-percentile $W$ of free requests that were served, the free abandonment rate (abandoned free requests over all free arrivals) and server utilization (busy server-time over available server-time). Served-only free waits make the free experience look better than it is, because the free users who would have waited longest leave instead; they are therefore always reported next to the abandonment rate.
+
+Each metric is computed for two arrival cohorts: the whole day and the \textbf{peak hour} (arrivals 14:00--15:00, offered load 0.9). Whole-day averages are dominated by quiet night hours, so the peak hour is where the policies differ and where a service target binds.
+
+\paragraph{Paid service-level agreement (SLA).} At most 5\% of paid requests in the peak hour may wait longer than $\tau$ seconds, which is the same as requiring the paid 95th-percentile wait to be at most $\tau$. We call the SLA met only if the one-sided 95\% upper confidence bound of the violation share is at most 5\%. Because the pilot shows that the choice of $\tau$ decides the answer, we report results for several values ($\tau = 0.25, 0.5, 1, 2$\,s) instead of a single one.
+
+\paragraph{Cost of priority.} To summarize the trade-off between classes, we measure how many seconds of mean free waiting a policy adds for each second of mean paid waiting it removes, relative to FCFS:
+\begin{equation}
+  C_{\text{priority}} = \frac{\bar W_{\text{free}}^{\text{policy}} - \bar W_{\text{free}}^{\text{FCFS}}}{\bar W_{\text{paid}}^{\text{FCFS}} - \bar W_{\text{paid}}^{\text{policy}}} .
+\end{equation}
+
+\paragraph{Reservation problem (RQ2).} Find the smallest reservation level that meets the paid SLA:
+\begin{equation}
+  \min_{k\in\{0,1,\dots,c\}} k \quad \text{s.t.} \quad P\big(W_{\text{paid}} > \tau\big) \le 0.05 .
+\end{equation}

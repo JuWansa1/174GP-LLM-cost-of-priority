@@ -1,0 +1,78 @@
+\section{Simulation Framework and Statistical Methodology}
+\label{sec:framework}
+
+\subsection{Discrete-Event Simulation Architecture}
+
+The simulator is a discrete-event simulation with next-event time advance (Lecture~12), written in Python with NumPy. The clock jumps from one event to the next, and there are three event types:
+\begin{itemize}
+  \item \textbf{Arrival.} If a server the request may use is idle, service starts at once. Otherwise the request joins its class's waiting line; a free request also gets an Abandon event at its arrival time plus its patience.
+  \item \textbf{Departure.} The server takes the next waiting request according to the policy (Section~\ref{sec:model}), or becomes idle.
+  \item \textbf{Abandon.} If the free request is still waiting, it leaves and its wait is recorded; if it has already started service, nothing happens.
+\end{itemize}
+The future event list is a priority queue ordered by event time, and each class's waiting line is a first-in-first-out queue. One simulated day (about 229{,}000 requests) takes about one second. Appendix~\ref{app:algorithm} gives the algorithm.
+
+\subsection{Implementation and Design Decisions}
+
+\begin{itemize}
+  \item \textbf{One engine for all policies.} The three policies share the same event loop and differ only in the rule a free server uses to pick the next request, so a difference between policies cannot come from unrelated code.
+  \item \textbf{Abandonment without searching the queue.} A free request that abandons is only marked as gone, and is skipped when it reaches the front of its line.
+  \item \textbf{Workload generated before the run.} All random inputs of a replication (arrival times, sizes, labels, patience times) are generated first and then given unchanged to every policy, which makes common random numbers possible (Section~\ref{sec:output}).
+  \item \textbf{Terminating simulation.} Each replication starts empty at 00:00, a quiet hour, takes arrivals until 24:00, then runs until every request has been served or has abandoned. No request is cut off, so there is no censoring; across the pilot the last request finished less than one minute after midnight.
+\end{itemize}
+
+\subsection{Random Variate Generation}
+
+Every random input is generated from Uniform(0,1) numbers with the methods of the course (Table~\ref{tab:rvg}). Each input has its own random-number stream, seeded by (base seed, replication, input). Because a request is paid if $U<q$, changing $q$ only relabels requests and leaves arrivals, sizes and patience times unchanged.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Random variate generation.}
+\label{tab:rvg}
+\begin{tabularx}{\textwidth}{>{\raggedright}p{4.2cm}X>{\raggedright\arraybackslash}p{1.6cm}}
+\toprule
+Input & Method & Lecture \\
+\midrule
+Arrival times (hourly NHPP) & Thinning: generate a Poisson process at the maximum rate $\tilde\lambda$, keep a point at time $t$ with probability $\lambda(t)/\tilde\lambda$ & L9--L10 \\
+Inter-arrival times of that process & Inversion: $-\ln(1-U)/\tilde\lambda$ & L5 \\
+Request size (model, tokens) & Empirical sampling: copy record $\lfloor U N\rfloor$ & L11--L12 \\
+Paid or free & Bernoulli($q$): paid if $U<q$ & L4 \\
+Patience & Inversion: $-\theta\ln(1-U)$ & L5 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Verification and Validation}
+\label{sec:verification}
+
+Verification asks whether the code does what the model says; validation asks whether the model is a reasonable picture of the system.
+
+\paragraph{Deterministic tests.} Ten automated tests pass. They check a hand-traced single-server example against the recursion $W_{i+1}=\max(0,\,W_i+S_i-A_{i+1})$ of Lecture~7; that FCFS ignores class while priority does not, without interrupting service; that reserved servers serve only paid requests; that reservation with $k=0$ gives exactly the same result as strict priority; that FCFS and priority coincide when there are no paid requests; that with $k=c$ no free request is served; the tie-breaking and abandonment rule; that every request is either served or abandoned and no server runs two requests at once; and that FCFS matches an independent implementation of the $c$-server queue request by request (20{,}000 requests).
+
+\paragraph{M/M/c benchmark.} We configured the simulator as a standard M/M/10 queue (one class, constant Poisson arrivals, exponential service with mean 1.833\,s, no abandonment) and compared it with the Erlang-C formulas (Lectures~6--7; \citealp{ross_prob}). This is a steady-state comparison, so each of 30 replications simulates 200{,}000 customers and discards the first 20{,}000 as warm-up. The formula value lies inside the simulation's 95\% confidence interval in 16 of 20 comparisons, and relative differences are at most 3\% for $\rho\ge0.5$; at $\rho=0.3$, waits are below 0.001\,s (Figure~\ref{fig:mmc}; full table in Appendix~\ref{app:tables}). At $\rho=0.9$ the simulated mean wait (1.261\,s) lies just outside its interval around the formula value (1.226\,s); the realized utilization in those runs was 0.9014 rather than 0.9. A separate check with 60 longer runs (400{,}000 customers each, new seeds) gave $1.230\pm0.015$\,s, matching the formula.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig4_mmc_verification.png}
+\caption{M/M/10 verification: simulated mean and 95th-percentile waits with 95\% confidence intervals against the Erlang-C formulas.}
+\label{fig:mmc}
+\end{figure}
+
+\paragraph{Input checks.} Averaged over the 10 pilot replications, the generated workload has 228{,}533 arrivals per day (expected 228{,}636), mean service time 1.831\,s (specified 1.833), paid share 0.300 and mean patience 30.0\,s (specified 30). The realized peak-hour offered load averages 0.890 (standard deviation 0.015 across days) against the target 0.9; the gap is ordinary random variation in arrivals and request sizes.
+
+\paragraph{Validation.} External validation against a real serving system is not possible, since the trace contains no queueing data and no user tiers. We validate the inputs instead (Chapter~\ref{sec:workload}) and rely on sensitivity analysis (Chapter~\ref{sec:sensitivity}) for the inputs without data.
+
+\subsection{Output Analysis and Variance Reduction}
+\label{sec:output}
+
+\paragraph{Replications and confidence intervals.} Each replication gives one value of each metric, for example the share of peak-hour paid requests that waited more than 1\,s. Across $n$ independent replications we report the sample mean and a 95\% confidence interval (Lectures~5--7). With small $n$ we use the Student-$t$ value $t_{0.975,\,n-1}$ (2.26 for $n=10$) instead of the large-sample 1.96, so that the intervals keep their intended coverage.
+
+\paragraph{Choosing $n$.} Following Lecture~11, the pilot ($n_0=10$) estimates the standard deviation $\hat\sigma$ of each metric, and we choose $n$ so that the half-width is at most $\varepsilon$:
+\begin{equation}
+  n \ge \frac{z_{0.975}^2\,\hat\sigma^2}{\varepsilon^2} .
+\end{equation}
+With $\varepsilon=0.5$ percentage points for the paid violation share and $\varepsilon=0.05$\,s for the paid 95th-percentile wait, the rule requires at most 36 replications for any priority or reservation configuration in the pilot. The formal study therefore uses $n=40$. FCFS under overload is much noisier, but it is far from meeting any SLA, so its precision does not affect the decision.
+
+\paragraph{Comparing policies.} Following Lecture~13, two policies are compared through a confidence interval on the difference of their results within each replication, not by checking whether their separate intervals overlap.
+
+\paragraph{Common random numbers (CRN).} Within a replication, all policies and all values of $k$ see the same arrivals, sizes and patience times (Lectures~16--17). Their results move together from one replication to the next, so the differences between them are estimated much more precisely than with independent runs. The pilot and the formal study use different seeds.

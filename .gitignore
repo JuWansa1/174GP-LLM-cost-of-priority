@@ -1,0 +1,22 @@
+# raw and rebuilt data
+data/raw/*.csv
+data/processed/request_pool.npz
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# LaTeX build files
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.out
+report/build.log
+report/*.synctex.gz
+
+# OS
+.DS_Store

@@ -1,0 +1,36 @@
+\section{Simulation Algorithm}
+\label{app:algorithm}
+
+\begin{enumerate}[label=\arabic*.]
+  \item \textbf{Generate the workload} for replication $r$: arrival times by thinning; for each arrival, a (model, response tokens) pair by empirical sampling, a paid/free label, a patience time, and the service time $S=t_0+b\,L$.
+  \item \textbf{Initialize:} all $c$ servers idle; empty paid and free waiting lines; put every arrival on the event list.
+  \item \textbf{Repeat until the event list is empty:} remove the earliest event (ties: departure, then abandonment, then arrival).
+  \begin{itemize}
+    \item \emph{Arrival of request $i$.} List the servers $i$ may use (paid: reserved then shared; free: shared). If one is idle, start service there: record the start time and schedule a departure at start $+\,S_i$. Otherwise append $i$ to its class's line; if $i$ is free, schedule an abandonment at arrival $+\,\Theta_i$.
+    \item \emph{Departure from server $s$.} Mark $s$ idle. Choose the next request: a reserved server takes the head of the paid line; a shared server takes the earlier of the two heads under FCFS, or the paid head if any (else the free head) under priority. If a request is chosen, remove it from its line and start its service on $s$.
+    \item \emph{Abandonment of request $i$.} If $i$ is still waiting, mark it abandoned and record its waiting time; otherwise ignore the event.
+  \end{itemize}
+  \item \textbf{Compute the metrics} of Section~\ref{sec:model} for the whole day and for the peak hour.
+\end{enumerate}
+
+\section{Supplementary Tables}
+\label{app:tables}
+
+\begin{table}[h]
+\centering
+\small
+\caption{M/M/10 verification against the Erlang-C formulas: 30 replications of 200{,}000 customers, first 20{,}000 discarded.}
+\input{tables/verification_full}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\caption{\pilot{} Reservation curve at baseline demand, peak hour, mean patience 30\,s. UCB: one-sided 95\% upper confidence bound of the paid violation share.}
+\resizebox{\textwidth}{!}{\input{tables/k_table_demand1}}
+\end{table}
+
+\section{Code and Reproducibility}
+\label{app:code}
+
+{\sloppy The code is written in Python 3 with NumPy, pandas, SciPy and Matplotlib. \texttt{scripts/download\_burstgpt.sh} downloads the two trace files; \texttt{scripts/prepare\_data.py} builds the request pool and hourly profile; \texttt{src/} contains the workload generator, the simulator and the metrics; \texttt{tests/} contains the deterministic tests; \texttt{scripts/verify\_mmc.py}, \texttt{run\_pilot.py} and \texttt{run\_pilot\_k.py} produce every result in this draft; \texttt{make\_figures.py} and \texttt{make\_tables.py} produce every figure and table from the saved results. All random numbers are seeded, so every result can be reproduced exactly.\par}

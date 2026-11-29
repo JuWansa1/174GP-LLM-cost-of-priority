@@ -1,0 +1,45 @@
+\section{Optimizing GPU Capacity Reservation}
+\label{sec:reservation}
+
+This chapter answers RQ2: the smallest reservation level $k$ that meets the paid SLA, and what it costs free users.
+
+\subsection{Reservation-Level Search}
+
+The decision space $\{0,1,\dots,10\}$ is small and discrete, the ``few alternatives'' case of Lectures~13--15. We therefore evaluate every $k$ rather than use a search heuristic such as random search or simulated annealing:
+\begin{enumerate}
+  \item For each $k$, run the same replications under common random numbers.
+  \item For each $\tau$, estimate the share of peak-hour paid requests waiting longer than $\tau$, and its one-sided 95\% upper confidence bound.
+  \item Call $k$ feasible if the upper bound is at most 5\%, and report the smallest feasible $k$ as $k^*$.
+\end{enumerate}
+We do not assume that the paid wait falls as $k$ grows; we check it. In the pilot it does, for every $\tau$ and both demand levels (Appendix~\ref{app:tables}).
+
+In the formal study, $k^*$ will be selected with 40 replications and then checked on 40 new, independent replications. If the check fails, the rule fixed in advance is to move to the next larger $k$ that passes, and to report the failure. If the evidence cannot separate two neighboring values of $k$, we will report that the evidence is insufficient instead of claiming a statistically supported minimum.
+
+\subsection{Performance Trade-off Frontier}
+
+Figure~\ref{fig:kcurves} shows how the paid tail and free abandonment change with $k$. The two curves move at very different speeds. At baseline demand, raising $k$ from 0 to 3 lowers the paid 95th-percentile wait from 0.93\,s to 0.64\,s while free abandonment roughly doubles, from 4.8\% to 9.2\%. From $k=4$ to $k=6$ the paid tail falls from 0.46\,s to almost zero, while abandonment climbs from 14\% to 37\%, and to 52\% at $k=7$. Each additional reserved server buys less for paid users and costs more for free users.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig7_pilot_reservation_curves.png}
+\caption{\pilot{} Peak-hour (a) paid 95th-percentile wait and (b) free abandonment as functions of the number of reserved servers $k$, at baseline demand (peak load 0.90) and 20\% higher demand (peak load 1.08). Dashed lines mark SLA targets $\tau=0.5$ and 1\,s. Mean patience 30\,s; error bars are 95\% confidence intervals.}
+\label{fig:kcurves}
+\end{figure}
+
+\subsection{SLA-Constrained Optimal Allocation}
+
+\begin{table}[h]
+\centering
+\small
+\caption{\pilot{} Smallest reservation level $k^*$ meeting the paid SLA (95\% upper confidence bound of $P(W_{\text{paid}}>\tau)$ at most 5\%, peak hour) and its free-user cost. Mean patience 30\,s, 10 replications.}
+\label{tab:kstar}
+\input{tables/sla_kstar}
+\end{table}
+
+Table~\ref{tab:kstar} gives the answer to RQ2 in the pilot. It depends strongly on how strict the SLA is:
+\begin{itemize}
+  \item \textbf{For a 1\,s or 2\,s target at baseline demand, no reservation is needed} ($k^*=0$): strict priority alone keeps 95\% of paid requests under 1\,s.
+  \item \textbf{A 0.5\,s target requires $k^*=4$}, which raises free abandonment from 4.8\% to 14.0\% and lowers utilization from 86\% to 80\%.
+  \item \textbf{Under 20\% more demand}, a 1\,s target already requires $k^*=4$ (free abandonment 28.8\%), and a 0.5\,s target requires $k^*=6$ (48.5\%).
+\end{itemize}
+In short, reservation is a tool for very tight SLAs or overload, and in both cases its price is paid mostly by free users.

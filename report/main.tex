@@ -1,0 +1,50 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf}
+
+% Marks every number that comes from the pilot study (remove for the final report).
+\newcommand{\pilot}{\textsc{[pilot]}}
+
+\title{The Cost of Priority: Optimizing GPU Allocation Between Free and Paid Users on LLM Platforms\\[4pt]
+\large A Trace-Driven Discrete-Event Simulation Study --- INDENG 174 Draft Report}
+\author{Sarah Li \and Wutian Zhong}
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_abstract}
+\input{sections/01_introduction}
+\input{sections/02_model}
+\input{sections/03_workload}
+\input{sections/04_framework}
+\input{sections/05_cost_of_priority}
+\input{sections/06_reservation}
+\input{sections/07_sensitivity}
+\input{sections/08_discussion}
+\input{sections/09_conclusion}
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\appendix
+\input{sections/10_appendix}
+
+\end{document}

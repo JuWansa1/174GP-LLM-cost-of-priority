@@ -1,0 +1,75 @@
+\section{Empirical Workload Characterization}
+\label{sec:workload}
+
+This chapter is the input-modeling step of Lectures~11--12: fit or resample each random input from data where data exist, and make explicit assumptions, to be stress-tested later, where they do not. Every number below was recomputed from the raw public files.
+
+\subsection{BurstGPT Dataset}
+
+BurstGPT \citep{burstgpt,burstgptrepo} is a public trace of LLM requests served on Microsoft Azure for ChatGPT (GPT-3.5) and GPT-4, released under CC-BY-4.0. We use two files from release v2.0 (Table~\ref{tab:data}). Timestamps are seconds from midnight of the first day, in local time. Requests with zero response tokens are failures; removing them (25{,}443 rows, 1.78\%) leaves \textbf{1{,}404{,}294 requests}. Of these, 89.6\% are API calls and 10.4\% conversation-mode requests; 84.7\% are ChatGPT and 15.3\% GPT-4. Neither field identifies paying users (Section~\ref{sec:segmentation}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Data files used.}
+\label{tab:data}
+\begin{tabular}{lrrll}
+\toprule
+File & Rows & Span & Fields used & Role \\
+\midrule
+BurstGPT\_1.csv & 1{,}429{,}737 & 61 days & timestamp, model, tokens & arrivals, request sizes \\
+BurstGPT\_3.csv & 5{,}344{,}021 & 110 days & elapsed time, model, tokens & service-time calibration \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Temporal Arrival Patterns}
+\label{sec:arrivals}
+
+\paragraph{Hour-of-day profile.} Averaged over the 61 days, arrivals follow a clear daily cycle, from about 150 requests per hour at 07:00 to a peak of 1{,}780 per hour at 14:00 (Figure~\ref{fig:arrivals}a). This profile $\hat\lambda_h$, $h=0,\dots,23$, gives the shape of $\lambda(t)$.
+
+\paragraph{Scaling to the simulated cluster.} The raw peak rate, $1780/3600=0.494$ requests per second, would load a 10-server system to only 0.09. We multiply the whole profile by one constant $\alpha$ chosen so that the offered load in the peak hour is 0.9:
+\begin{equation}
+  \alpha = \frac{\rho_{\text{peak}}\,c}{\hat\lambda_{\text{peak}}\,E[S]} = \frac{0.9\times 10}{0.4944\times 1.833} = 9.93 .
+\end{equation}
+This keeps the daily shape and gives an expected 228{,}636 arrivals per simulated day (Figure~\ref{fig:arrivals}b). Scaling the rate of a Poisson model does not reproduce the trace's short-term burstiness, which is discussed below.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig1_arrival_profile.png}
+\caption{(a) Mean and median arrivals per hour of day in BurstGPT\_1. (b) Offered load per server in the simulated system after scaling.}
+\label{fig:arrivals}
+\end{figure}
+
+\paragraph{Day-to-day variation.} Daily volume is very uneven: from 1{,}359 to 149{,}257 requests, with a median of 14{,}296 and a coefficient of variation of 1.16 (Figure~\ref{fig:daily}). The five busiest days carry 33\% of all requests, so the mean profile is pulled up by a few spike days; at 14:00 the mean is 1{,}780 requests per hour but the median is 642. Our simulated day is an ``average day'' in volume, not a typical day. Chapter~\ref{sec:sensitivity} varies total demand to cover heavier and lighter days.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig2_daily_volume.png}
+\caption{Requests per day in BurstGPT\_1.}
+\label{fig:daily}
+\end{figure}
+
+\paragraph{Is an hourly Poisson model adequate?} If arrivals follow an NHPP with a rate that is constant within each hour, the counts per minute inside an hour should be Poisson, with variance equal to the mean. In the 1{,}130 hours with at least 30 arrivals, the median variance-to-mean ratio of per-minute counts is 2.71, and a chi-square dispersion test at the 5\% level rejects the Poisson model in 65\% of those hours. The median coefficient of variation of inter-arrival times within an hour is 1.31, against 1 for exponential gaps (an approximate figure, since timestamps are whole seconds). The busiest single hour has 33{,}305 requests, 34.7 times the average hour. The hourly NHPP therefore captures the daily cycle but understates minute-scale bursts, so our waiting times likely understate what bursty traffic would cause. We state this as a limitation and, time permitting, will compare with direct replay of the trace timestamps (Section~\ref{sec:conclusion}).
+
+\subsection{Token Length and Service Time Modeling}
+\label{sec:service}
+
+\paragraph{Token lengths.} Response tokens have mean 125.5, median 36, 95th percentile 466 and maximum 7{,}315; GPT-4 responses are about twice as long as ChatGPT responses (mean 218.8 vs.\ 108.6). Request tokens have mean 621.6 and median 262. Request and response lengths are positively related (Spearman correlation 0.40).
+
+\paragraph{Parametric fit vs.\ empirical sampling.} The best simple parametric fit to response tokens is a lognormal with shape 1.82 and scale 31.2. Its Q-Q plot (Figure~\ref{fig:tokens}b) shows poor fit in both tails: the data have spikes at very short responses, and the lognormal puts too much mass on very long ones. The fitted 95th and 99th percentiles are 620 and 2{,}137 tokens, against 463 and 1{,}517 in the data, and the fitted mean is 162.6 instead of 125.5. Since long requests drive tail waiting times, using this fit would bias the results. Following Lectures~11--12, we therefore sample from the empirical distribution: each simulated request copies the (model, response tokens) pair of a uniformly chosen trace record, which keeps the dependence between model and length.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig3_token_qq.png}
+\caption{(a) Distribution of response tokens (log scale). (b) Q-Q plot of response tokens (random sample of 20{,}000) against the fitted lognormal.}
+\label{fig:tokens}
+\end{figure}
+
+\paragraph{Service-time calibration.} BurstGPT\_1 has no timing field, so the coefficients in Table~\ref{tab:service} were fitted on BurstGPT\_3's elapsed time (request to completed response): the median elapsed time within bins of response length, for requests with at least 50 response tokens, fitted by weighted least squares. Elapsed time is only a proxy for GPU service time. It is recorded in whole seconds (56\% of valid rows show 0\,s); it is end-to-end time that can include queueing and network delay on the provider's side; and it comes from a different 110-day period. We re-estimated the coefficients ourselves. The ChatGPT slope is stable across methods (0.0104--0.0106\,s/token against 0.0110 used). The GPT-4 coefficients depend on the method: we obtain $t_0=2.98$\,s and $b=0.0118$\,s/token with binned medians, and 4.16\,s and 0.0161\,s/token with ordinary least squares. The mean service time is nevertheless robust: 1.833\,s with the coefficients used and 1.856\,s with our binned estimates. We keep the coefficients of Table~\ref{tab:service} and test a $\pm25\%$ change in all service times in Chapter~\ref{sec:sensitivity}.
+
+\subsection{User Segmentation and Patience Modeling}
+\label{sec:segmentation}
+
+The trace has no information on which users pay, so tiers are synthetic: each request is paid with probability $q=0.3$, varied from 0.1 to 0.5 in Chapter~\ref{sec:sensitivity}. Paid and free requests therefore have the same size distribution, which may not hold on a real platform.
+
+There are no data on how long users wait before giving up. Following Lecture~12 on modeling inputs without data, we assume exponential patience and treat its mean $\theta$ as uncertain, testing 5, 15, 30 and 60\,s. These values are assumptions, not estimates of real behavior.

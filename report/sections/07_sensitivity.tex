@@ -1,0 +1,38 @@
+\section{Robustness and Sensitivity Analysis}
+\label{sec:sensitivity}
+
+This chapter answers RQ3. Several inputs are assumptions rather than data (Section~\ref{sec:segmentation}), so a recommendation is useful only if we know when it holds. Following the discussion of input-model risk in Lectures~12--13, we vary each group of uncertain inputs around the baseline and re-solve for $k^*$. Table~\ref{tab:design} gives the planned design; the pilot has already covered part of it.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Sensitivity design. Pilot coverage is marked; the rest is planned for the formal study.}
+\label{tab:design}
+\begin{tabular}{llll}
+\toprule
+Factor & Baseline & Levels & Status \\
+\midrule
+Demand (peak offered load) & 0.90 & 0.80, 0.90, 1.00, 1.08 & 0.90, 1.08 in pilot \\
+Paid share $q$ & 0.3 & 0.1, 0.3, 0.5 & planned \\
+Mean patience $\theta$ & 30\,s & 5, 15, 30, 60\,s & pilot (Sec.~\ref{sec:cost}) \\
+Service-time scale & 1.0 & 0.75, 1.25 & planned \\
+SLA target $\tau$ & --- & 0.25, 0.5, 1, 2\,s & pilot (Sec.~\ref{sec:reservation}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Demand Intensity}
+
+The pilot already shows that demand matters most. Raising demand by 20\% (peak load 0.90 to 1.08) moves $k^*$ for a 1\,s target from 0 to 4 and for a 0.5\,s target from 4 to 6 (Table~\ref{tab:kstar}). Given the day-to-day variation in the trace (Section~\ref{sec:arrivals}), where busy days carry several times the average volume, a reservation level tuned to an average day would not hold on a busy one.
+
+\subsection{Paid-User Proportion}
+
+A larger paid share makes priority less effective, because more of the traffic competes in the top class, and makes reservation cheaper per reserved server, because reserved servers are less often idle. The formal study will solve for $k^*$ at $q=0.1$, 0.3 and 0.5. Because a request is paid if $U<q$ with a fixed $U$, the three levels are compared on exactly the same arrivals (Section~\ref{sec:framework}).
+
+\subsection{User Patience}
+
+In the pilot, patience changes the free-side cost but hardly changes the paid side under priority or reservation: the paid 95th-percentile wait under strict priority stays between 0.85 and 0.96\,s for mean patience from 5 to 60\,s, while free abandonment ranges from 10.1\% to 3.2\% (Section~\ref{sec:cost}). We therefore expect $k^*$ to be robust to the patience assumption and the reported free cost not to be, and will report both. A lognormal patience distribution with the same mean will test whether the shape of the distribution matters.
+
+\subsection{Reservation Decision Map}
+
+The main practical output will be a decision map: a grid of demand level $\times$ paid share showing $k^*$ for a given SLA, with infeasible cells marked. A platform could read off how many servers to reserve for its own demand level and user mix. Only grid points that were simulated will be reported; we will not claim an exact optimum between them.
