@@ -27,6 +27,11 @@ Run in this order. Every script is seeded, so results are identical on every run
 | M/M/c verification | `python scripts/verify_mmc.py` | `results/verification/mmc_verification.csv` | ~2 min |
 | Pilot: policies × patience | `python scripts/run_pilot.py` | `results/pilot/pilot_raw.csv`, `pilot_summary.csv` | ~7 min |
 | Pilot: all reservation levels | `python scripts/run_pilot_k.py` | `results/pilot/pilot_k_raw.csv`, `pilot_k_feasibility.csv` | ~5 min |
+| Priority verification (Cobham) | `python scripts/verify_priority.py` | `results/verification/priority_verification.csv` | ~4 min |
+| Formal E1 + E2 (40 reps, k = 0..10, independent validation) | `python scripts/run_formal.py` | `results/formal/e1_*.csv`, `e2_*.csv` | ~30 min on 2 cores |
+| Formal E3 sensitivity | `python scripts/run_sensitivity.py` | `results/formal/e3_*.csv` | ~28 min on 2 cores |
+| Extension: burst-preserving replay | `python scripts/run_replay.py` | `results/replay/*.csv` | ~30 s |
+| Formal figures and tables | `python scripts/make_formal_outputs.py` | `figures/fig5–8_*.png`, `report/tables/formal_*.tex` | ~10 s |
 | Figures | `python scripts/make_figures.py` | `figures/*.png` | ~30 s |
 | Report tables | `python scripts/make_tables.py` | `report/tables/*.tex` | < 1 s |
 

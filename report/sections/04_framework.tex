@@ -58,6 +58,13 @@ Verification asks whether the code does what the model says; validation asks whe
 \label{fig:mmc}
 \end{figure}
 
+\paragraph{Priority benchmark.} Erlang-C checks only FCFS, while our main results depend on the priority logic. Lecture~8 introduces non-preemptive priority as a modeling feature of multi-server queues; for two classes with equal exponential service, the mean wait of each class has an exact form \citep{cobham1954}:
+\begin{equation}
+  W_q^{\text{paid}} = \frac{P_W}{c\mu\,(1-\sigma_1)}, \qquad
+  W_q^{\text{free}} = \frac{P_W}{c\mu\,(1-\sigma_1)(1-\rho)},
+\end{equation}
+where $P_W$ is the Erlang-C probability of waiting at total load $\rho$ and $\sigma_1=q\rho$ is the paid load. We configured the simulator in this setting ($c=10$, $q=0.3$, no abandonment) at $\rho=0.5, 0.7, 0.9, 0.95$, with 30 replications of 200{,}000 customers each (20{,}000 discarded as warm-up). The formula lies inside the simulation's 95\% confidence interval for both classes at all four loads (8 of 8; Appendix~\ref{app:tables}); at $\rho=0.9$, for example, the paid mean wait is $0.1687\pm0.0011$\,s against 0.1679\,s, and the free mean wait $1.693\pm0.038$\,s against 1.679\,s. The same runs check a conservation law: without abandonment, switching from FCFS to priority adds $q/(1-q)=0.43$ seconds of mean free waiting per second of mean paid waiting removed. The simulated ratio is 0.43 at every load (4 of 4 inside the interval). This gives a reference point for the cost of priority in Chapter~\ref{sec:cost}: abandonment lowers the measured ratio, because the free users who would wait longest leave instead.
+
 \paragraph{Input checks.} Averaged over the 10 pilot replications, the generated workload has 228{,}533 arrivals per day (expected 228{,}636), mean service time 1.831\,s (specified 1.833), paid share 0.300 and mean patience 30.0\,s (specified 30). The realized peak-hour offered load averages 0.890 (standard deviation 0.015 across days) against the target 0.9; the gap is ordinary random variation in arrivals and request sizes.
 
 \paragraph{Validation.} External validation against a real serving system is not possible, since the trace contains no queueing data and no user tiers. We validate the inputs instead (Chapter~\ref{sec:workload}) and rely on sensitivity analysis (Chapter~\ref{sec:sensitivity}) for the inputs without data.

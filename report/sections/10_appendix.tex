@@ -26,6 +26,13 @@
 \begin{table}[h]
 \centering
 \small
+\caption{Priority verification against Cobham's formula ($c=10$, $q=0.3$, equal exponential service, no abandonment): 30 replications of 200{,}000 customers, first 20{,}000 discarded. The cost ratio is mean free wait added per second of mean paid wait removed, relative to FCFS (theory $q/(1-q)$).}
+\input{tables/verification_priority}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
 \caption{\pilot{} Reservation curve at baseline demand, peak hour, mean patience 30\,s. UCB: one-sided 95\% upper confidence bound of the paid violation share.}
 \resizebox{\textwidth}{!}{\input{tables/k_table_demand1}}
 \end{table}
@@ -33,4 +40,4 @@
 \section{Code and Reproducibility}
 \label{app:code}
 
-{\sloppy The code is written in Python 3 with NumPy, pandas, SciPy and Matplotlib. \texttt{scripts/download\_burstgpt.sh} downloads the two trace files; \texttt{scripts/prepare\_data.py} builds the request pool and hourly profile; \texttt{src/} contains the workload generator, the simulator and the metrics; \texttt{tests/} contains the deterministic tests; \texttt{scripts/verify\_mmc.py}, \texttt{run\_pilot.py} and \texttt{run\_pilot\_k.py} produce every result in this draft; \texttt{make\_figures.py} and \texttt{make\_tables.py} produce every figure and table from the saved results. All random numbers are seeded, so every result can be reproduced exactly.\par}
+{\sloppy The code is written in Python 3 with NumPy, pandas, SciPy and Matplotlib. \texttt{scripts/download\_burstgpt.sh} downloads the two trace files; \texttt{scripts/prepare\_data.py} builds the request pool and hourly profile; \texttt{src/} contains the workload generator, the simulator and the metrics; \texttt{tests/} contains the deterministic tests; \texttt{scripts/verify\_mmc.py} and \texttt{verify\_priority.py} produce the verification results, \texttt{run\_pilot.py} and \texttt{run\_pilot\_k.py} the pilot, and \texttt{run\_formal.py} and \texttt{run\_sensitivity.py} the formal study; \texttt{make\_figures.py} and \texttt{make\_tables.py} produce every figure and table from the saved results. All random numbers are seeded, so every result can be reproduced exactly.\par}
